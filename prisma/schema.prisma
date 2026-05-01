@@ -1,0 +1,97 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum Language {
+  ES
+  EN
+}
+
+model User {
+  id         String     @id @default(cuid())
+  email      String     @unique
+  password   String
+  name       String
+  role       Role       @default(USER)
+  language   Language   @default(ES)
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  characters Character[]
+
+  @@map("users")
+}
+
+model GameSystem {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  description String?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  manuals     Manual[]
+  characters  Character[]
+
+  @@map("game_systems")
+}
+
+model Manual {
+  id           String      @id @default(cuid())
+  title        String
+  filename     String
+  filePath     String      @map("file_path")
+  gameSystemId String      @map("game_system_id")
+  gameSystem   GameSystem  @relation(fields: [gameSystemId], references: [id])
+  uploadedById String      @map("uploaded_by_id")
+  processedAt  DateTime?   @map("processed_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  chunks       ManualChunk[]
+
+  @@map("manuals")
+}
+
+// Los embeddings (vector) se gestionan con SQL crudo por limitación de Prisma
+model ManualChunk {
+  id         String  @id @default(cuid())
+  manualId   String  @map("manual_id")
+  manual     Manual  @relation(fields: [manualId], references: [id], onDelete: Cascade)
+  content    String
+  pageNumber Int     @map("page_number")
+  chunkIndex Int     @map("chunk_index")
+  // embedding vector(768) se añade via migración SQL manual
+
+  @@map("manual_chunks")
+}
+
+model Character {
+  id           String     @id @default(cuid())
+  name         String
+  userId       String     @map("user_id")
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameSystemId String     @map("game_system_id")
+  gameSystem   GameSystem @relation(fields: [gameSystemId], references: [id])
+  data         Json
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@map("characters")
+}
+
+// Configuración global de la aplicación (clave-valor)
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
