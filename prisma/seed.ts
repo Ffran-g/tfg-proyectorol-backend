@@ -7,11 +7,11 @@ async function main() {
   // Sistema de juego: D&D 5e
   const dnd = await prisma.gameSystem.upsert({
     where: { slug: 'dnd5e' },
-    update: {},
+    update: { name: 'D&D 5.5e', description: 'Dungeons & Dragons 5ª Edición revisada (2024).' },
     create: {
-      name: 'Dungeons & Dragons 5ª Edición',
+      name: 'D&D 5.5e',
       slug: 'dnd5e',
-      description: 'El juego de rol de fantasía más popular del mundo.',
+      description: 'Dungeons & Dragons 5ª Edición revisada (2024).',
     },
   });
 
